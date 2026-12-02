@@ -14,10 +14,14 @@ brush.
 
 | Control | Effect |
 | --- | --- |
-| Amount | Colour moiré: smooths chroma at the pattern scale while luminance stays sharp. Hold Alt/Ctrl while dragging to see the chroma alone. |
+| Amount | Colour moiré: smooths chroma at the pattern scale while luminance stays sharp. |
 | Luminance | Luminance moiré: smooths luminance at the pattern scale. Softens the texture, so it is off by default and best used with the brush. |
 | Pattern | The scale of the bands the filter targets (log-spaced, from very fine to about 24 px at a 4096-px long edge). Anchored to the image, so Develop, thumbnails and export match. |
-| Edge protection | How strongly real luminance edges stop the smoothing from bleeding across object boundaries. |
+| Edges | How strongly real luminance edges stop the smoothing from bleeding across object boundaries. |
+
+Hold Alt or Ctrl while dragging a slider to preview what it acts on: Amount,
+Pattern and Edges show the chroma alone, and Luminance shows the luminance
+alone.
 
 **Paint mask** arms the brush (also **Shift+M**, rebindable). Until you paint,
 the sliders apply to the whole image; the first stroke confines them to the
@@ -31,7 +35,7 @@ step; the mask is saved with the photo.
 
 One prepass, four à trous iterations of an edge-aware 5×5 B3-spline kernel
 (26 texture fetches per draw). Each iteration splits the previous result into
-luminance and chroma, smooths luminance under the Edge-protection threshold and
+luminance and chroma, smooths luminance under the Edges threshold and
 chroma under a looser one — so chroma crosses the fine weave edges that carry
 the false colour but stops at object boundaries — and recombines. The inline
 blend mixes original and smoothed chroma (Amount) and luminance (Luminance)
@@ -44,7 +48,7 @@ patch comes back as it went in at any Amount.
 
 ## Requirements
 
-Safelight 2.5.5 or newer (painted coverage textures for extension stages).
+Safelight 3.2.8 or newer (the shared brush, its brush ring and canvas pointer mapping).
 Float render targets (`EXT_color_buffer_float`) are used when available;
 without them the prepass falls back to 8-bit and clips highlights above 1.0.
 

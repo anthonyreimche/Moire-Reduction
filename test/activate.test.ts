@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { activate, deactivate } from "../src/index";
 import { store } from "../src/store";
+import { BRUSH_BOX, PANEL_TITLE } from "../src/Panel";
 import type {
   BrushSetting,
   BrushSettings,
@@ -19,7 +20,9 @@ import type {
   SafelightAPI,
   StateCreator,
   StoreApi,
+  StylesheetContribution,
   UIStoreState,
+  UITokens,
 } from "../src/safelight";
 
 function fakeStore<T extends object>(init: StateCreator<T> | T): StoreApi<T> {
@@ -59,16 +62,28 @@ function stepBrush(action: string, brush: Partial<BrushSettings>): { key: BrushS
   return s && now !== undefined ? { key: s.key, value: now + s.by } : null;
 }
 
+const TOKENS = { surface2: "var(--color-surface-2)" } as Partial<UITokens> as UITokens;
+
 interface Registered {
   stages: ProcessingStageContribution[];
   panels: PanelContribution[];
   keys: KeyActionContribution[];
+  stylesheets: StylesheetContribution[];
   unregistered: string[];
+  unregisteredStylesheets: string[];
   tools: (CanvasTool | null)[];
 }
 
 function fakeApi(): { api: SafelightAPI; registered: Registered; develop: StoreApi<DevelopStoreState>; nav: { module: ModuleId } } {
-  const registered: Registered = { stages: [], panels: [], keys: [], unregistered: [], tools: [] };
+  const registered: Registered = {
+    stages: [],
+    panels: [],
+    keys: [],
+    stylesheets: [],
+    unregistered: [],
+    unregisteredStylesheets: [],
+    tools: [],
+  };
   // Only the members activate() touches are populated; the rest of the store
   // surface is irrelevant here, hence the partial cast.
   const develop = fakeStore<DevelopStoreState>({ photoId: null } as Partial<DevelopStoreState> as DevelopStoreState);
@@ -81,6 +96,9 @@ function fakeApi(): { api: SafelightAPI; registered: Registered; develop: StoreA
     unregisterProcessingStage: (id: string) => void registered.unregistered.push(id),
     registerPanel: (c: PanelContribution) => void registered.panels.push(c),
     registerKeybinding: (c: KeyActionContribution) => void registered.keys.push(c),
+    registerStylesheet: (c: StylesheetContribution) => void registered.stylesheets.push(c),
+    unregisterStylesheet: (id: string) => void registered.unregisteredStylesheets.push(id),
+    ui: { tokens: TOKENS } as Partial<SafelightAPI["ui"]> as SafelightAPI["ui"],
     navigation: { current: () => nav.module },
     stores: { create: fakeStore, useDevelopStore: develop, useUIStore: ui },
     develop: {
@@ -107,7 +125,17 @@ describe("activate", () => {
     expect(registered.stages.map((s) => s.id)).toEqual(["moire-reduction.reduce"]);
     expect(registered.panels.map((p) => p.id)).toEqual(["moire-reduction.panel"]);
     expect(registered.panels[0].defaultDock?.module).toBe("develop");
+    expect(registered.panels[0].title).toBe(PANEL_TITLE);
     expect(registered.keys).toMatchObject([{ id: "moire-reduction.paint", defaultCombo: "Shift+M", category: "Develop" }]);
+  });
+
+  it("draws the brush box from the theme's tokens, as Masking does", () => {
+    const { api, registered } = fakeApi();
+    activate(api);
+    expect(registered.stylesheets).toHaveLength(1);
+    expect(registered.stylesheets[0].css).toContain(
+      `:where(.${BRUSH_BOX}) { border-radius: 0.25rem; background-color: color-mix(in srgb, var(--color-surface-2) 50%, transparent); padding: 0.375rem; }`,
+    );
   });
 
   it("starts with the brush off and a brush at the official brush's defaults", () => {
@@ -194,6 +222,7 @@ describe("activate", () => {
     deactivate();
     expect(store().getState().armed).toBe(false);
     expect(registered.unregistered).toEqual(["moire-reduction.reduce"]);
+    expect(registered.unregisteredStylesheets).toEqual([registered.stylesheets[0].id]);
     expect(registered.tools[registered.tools.length - 1]).toBeNull();
   });
 });

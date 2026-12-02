@@ -82,6 +82,10 @@ describe("stage contract", () => {
     expect(stage.presetScope).toBe("per-image");
   });
 
+  it("is dormant at Amount 0 and Luminance 0", () => {
+    expect(stage.dormantWhen).toEqual({ amount: 0, luminance: 0 });
+  });
+
   it("declares the four sliders, the mask switch and the painted coverage", () => {
     expect(stage.uniforms.map((u) => u.key)).toEqual(["amount", "luminance", "pattern", "edge", "maskOn"]);
     expect(stage.uniforms.map((u) => u.default)).toEqual([0, 0, 50, 50, 0]);

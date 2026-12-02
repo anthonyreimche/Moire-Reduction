@@ -48,8 +48,14 @@ export const KNOBS: Knob[] = [
   { key: "amount", label: "Amount", min: 0, max: 100, step: 1, default: 0, viz: 4 },
   { key: "luminance", label: "Luminance", min: 0, max: 100, step: 1, default: 0, viz: 3 },
   { key: "pattern", label: "Pattern", min: 0, max: 100, step: 1, default: 50, viz: 4 },
-  { key: "edge", label: "Edge protection", min: 0, max: 100, step: 1, default: 50, viz: 4 },
+  { key: "edge", label: "Edges", min: 0, max: 100, step: 1, default: 50, viz: 4 },
 ];
+
+/** A knob value on its step and inside its range, the value the slider shows
+ *  and the photo stores (a typed entry can be anything). */
+export function snapKnob(knob: Knob, v: number): number {
+  return Math.min(knob.max, Math.max(knob.min, Math.round((v - knob.min) / knob.step) * knob.step + knob.min));
+}
 
 export const KNOB_DEFAULTS: Record<KnobKey, number> = {
   amount: 0,
@@ -155,6 +161,7 @@ export function buildStage(): ProcessingStageContribution {
     phase: "decode",
     priority: 50,
     presetScope: "per-image",
+    dormantWhen: { amount: 0, luminance: 0 },
     uniforms: [amount, luminance, pattern, edge, MASK_ON],
     textures: [{ key: "mask", kind: "coverage" }],
     passes: [

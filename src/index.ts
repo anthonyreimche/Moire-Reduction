@@ -13,7 +13,8 @@ import { api, initRuntime } from "./runtime";
 import { initStore, store } from "./store";
 import { buildStage, EXT_ID, STAGE_ID } from "./stage";
 import { MOIRE_TOOL } from "./Overlay";
-import { MoirePanel } from "./Panel";
+import { MoirePanel, PANEL_TITLE } from "./Panel";
+import { moireCss, STYLESHEET_ID } from "./styles";
 import { resetAll } from "./persistence";
 
 let unfollow: (() => void) | null = null;
@@ -21,6 +22,7 @@ let unfollow: (() => void) | null = null;
 export function activate(host: SafelightAPI): void {
   initRuntime(host);
   initStore();
+  host.registerStylesheet({ id: STYLESHEET_ID, css: moireCss(host.ui.tokens) });
   host.registerProcessingStage(buildStage());
 
   // The brush armed holds the canvas; disarmed lets it go.
@@ -42,7 +44,7 @@ export function activate(host: SafelightAPI): void {
 
   host.registerPanel({
     id: `${EXT_ID}.panel`,
-    title: "Moiré Reduction",
+    title: PANEL_TITLE,
     component: MoirePanel,
     defaultDock: { module: "develop", direction: "right", order: 8, width: 250 },
     modules: ["develop"],
@@ -61,6 +63,7 @@ export function deactivate(): void {
     unfollow = null;
     api().develop.setCanvasTool(null);
     api().unregisterProcessingStage(STAGE_ID);
+    api().unregisterStylesheet(STYLESHEET_ID);
   } catch {
     /* activate() never ran — nothing to tear down */
   }

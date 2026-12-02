@@ -117,6 +117,9 @@ export interface ProcessingStageContribution {
   passes?: StagePass[];
   textures?: TextureRequirement[];
   presetScope?: "global" | "per-image";
+  /** Uniform values at which the stage changes nothing: a photo holding all
+   *  of them renders without the stage. Needs Safelight 3.2.1. */
+  dormantWhen?: Readonly<Record<string, number | number[] | boolean>>;
 }
 
 export interface PanelContribution {
@@ -166,12 +169,42 @@ export interface SliderProps {
   onModifierPreview?(active: boolean): void;
 }
 
+/** Core's collapsible panel. Inside a dock panel of the same title (any case)
+ *  it drops its header and gives the content core's panel inset. */
+export interface PanelProps {
+  title: string;
+  defaultOpen?: boolean;
+  children?: ReactNode;
+}
+
+export interface StylesheetContribution {
+  /** Globally unique, e.g. "my-ext.controls". */
+  id: string;
+  css: string;
+}
+
+/** The theme's CSS variables. */
+export interface UITokens {
+  readonly surface0: "var(--color-surface-0)";
+  readonly surface1: "var(--color-surface-1)";
+  readonly surface2: "var(--color-surface-2)";
+  readonly surface3: "var(--color-surface-3)";
+  readonly surface4: "var(--color-surface-4)";
+  readonly border: "var(--color-border)";
+  readonly borderSubtle: "var(--color-border-subtle)";
+  readonly textPrimary: "var(--color-text-primary)";
+  readonly textSecondary: "var(--color-text-secondary)";
+  readonly textMuted: "var(--color-text-muted)";
+  readonly accent: "var(--color-accent)";
+}
+
 export interface ButtonProps {
   variant?: "primary" | "secondary" | "ghost" | "danger";
   size?: "sm" | "md";
   active?: boolean;
   full?: boolean;
   disabled?: boolean;
+  className?: string;
   title?: string;
   onClick?(): void;
   children?: ReactNode;
@@ -204,7 +237,7 @@ export interface UiKit {
   Toggle: ComponentType<ToggleProps>;
   Row: ComponentType<RowProps>;
   Stack: ComponentType<StackProps>;
-  tokens: Readonly<Record<string, string>>;
+  tokens: UITokens;
 }
 
 /** An extension's on-image tool that takes the canvas over while it is held. */
@@ -229,7 +262,10 @@ export interface SafelightAPI {
   unregisterProcessingStage(id: string): void;
   registerPanel(c: PanelContribution): void;
   registerKeybinding(c: KeyActionContribution): void;
-  components: { Slider: ComponentType<SliderProps> };
+  /** Inject a global stylesheet; re-registering an id replaces its CSS. */
+  registerStylesheet(c: StylesheetContribution): void;
+  unregisterStylesheet(id: string): void;
+  components: { Panel: ComponentType<PanelProps>; Slider: ComponentType<SliderProps> };
   ui: UiKit;
   /** Cursor vocabulary: `resolve` turns a token id (built-in or one a cursor
    *  theme has overridden) into a concrete CSS `cursor` value. An unknown token
@@ -237,6 +273,11 @@ export interface SafelightAPI {
   cursors: {
     labels: Readonly<Record<string, string>>;
     resolve(token: string): string;
+  };
+  /** The current combo for any action id, built-in or an extension's; "" when
+   *  unbound. */
+  keybindings: {
+    getBinding(actionId: string): string;
   };
   navigation: {
     /** The module this window shows: a popped-out window's own module, else

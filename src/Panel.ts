@@ -4,21 +4,22 @@
 // sharpenViz modes (chroma reveal for the colour knobs, luminance for
 // Luminance). Generic controls come from api.ui; text stays selectable.
 
-import type { CSSProperties } from "react";
 import { clearMask, hasMask } from "./persistence";
 import { api, h } from "./runtime";
-import { KNOBS, PARAM, type Knob } from "./stage";
+import type { BrushSetting } from "./safelight";
+import { EXT_ID, KNOBS, PARAM, snapKnob, type Knob } from "./stage";
 import { store } from "./store";
+import { ARMED_BUTTON, BRUSH_BOX, LABEL_SWAP } from "./styles";
 
-const HINT: CSSProperties = {
-  fontSize: "10px",
-  color: "var(--color-text-muted)",
-  lineHeight: 1.4,
-};
+export { BRUSH_BOX };
+
+/** The dock tab's title; core's Panel under the same title draws no header of
+ *  its own and gives the content core's panel inset. */
+export const PANEL_TITLE = "Moiré Reduction";
 
 export function MoirePanel() {
   const a = api();
-  const Slider = a.components.Slider;
+  const { Panel, Slider } = a.components;
   const { Button, Toggle, Row, Stack } = a.ui;
   const dev = a.stores.useDevelopStore;
   const react = a.react;
@@ -32,6 +33,12 @@ export function MoirePanel() {
   const brushErase = store()((s) => s.brushErase);
   const held = a.develop.useCanvasToolHeld();
   const painted = hasMask(paramBag);
+  const combo = a.keybindings.getBinding(`${EXT_ID}.paint`);
+  const action = armed ? "Stop painting" : "Paint moiré mask";
+  const paintTitle = [
+    combo ? `${action} (${combo})` : action,
+    painted ? "the reduction acts only in the painted area" : "the reduction covers the whole image until you paint",
+  ].join(": ");
 
   // Another tool took the canvas (crop, masks, heal): the brush goes off.
   react.useEffect(() => {
@@ -41,7 +48,7 @@ export function MoirePanel() {
   const knobRow = (knob: Knob) => {
     const qk = PARAM[knob.key];
     const raw = paramBag[qk];
-    const value = typeof raw === "number" ? raw : knob.default;
+    const value = typeof raw === "number" ? snapKnob(knob, raw) : knob.default;
     return h(Slider, {
       key: knob.key,
       label: knob.label,
@@ -50,7 +57,7 @@ export function MoirePanel() {
       max: knob.max,
       step: knob.step,
       defaultValue: knob.default,
-      onChange: (v: number) => dev.getState().setDynParam(qk, v),
+      onChange: (v: number) => dev.getState().setDynParam(qk, snapKnob(knob, v)),
       onCommit: () => void dev.getState().commitEdit(`Moiré ${knob.label}`),
       onModifierPreview: (active: boolean) => dev.getState().setSharpenViz(active ? knob.viz : 0),
     });
@@ -62,7 +69,7 @@ export function MoirePanel() {
     value: number,
     min: number,
     max: number,
-    defaultValue: number,
+    setting: BrushSetting,
     set: (v: number) => void,
   ) =>
     h(Slider, {
@@ -72,7 +79,7 @@ export function MoirePanel() {
       min,
       max,
       step: 1,
-      defaultValue,
+      defaultValue: Math.round(a.develop.brush.defaults[setting] * 100),
       onChange: (v: number) => {
         set(v / 100);
         store().getState().setBrushPreview(true);
@@ -82,45 +89,65 @@ export function MoirePanel() {
 
   const d = store().getState();
   return h(
-    Stack,
-    { gap: 6, style: { padding: "6px 8px 8px" } },
+    Panel,
+    { title: PANEL_TITLE },
     h(
-      "div",
-      { style: { display: "flex", flexDirection: "column", gap: "1px" } },
-      KNOBS.map(knobRow),
-    ),
-    h(
-      Row,
-      { gap: 6, style: { marginTop: "4px" } },
+      Stack,
+      { gap: 8 },
+      h(Stack, { gap: 2 }, KNOBS.map(knobRow)),
       h(
-        Button,
-        { size: "sm", active: armed, onClick: () => store().getState().toggleArmed() },
-        armed ? "Done" : "Paint mask",
-      ),
-      h(
-        Button,
-        { size: "sm", variant: "ghost", disabled: !painted, onClick: () => void clearMask() },
-        "Clear mask",
-      ),
-      h("span", { style: { ...HINT, marginLeft: "auto" } }, painted ? "Painted area" : "Whole image"),
-    ),
-    armed
-      ? h(
-          Stack,
+        Row,
+        { gap: 6 },
+        h(
+          Button,
           {
-            gap: 2,
-            style: { padding: "6px", borderRadius: "4px", background: "var(--color-surface-2)" },
+            size: "sm",
+            active: armed,
+            className: armed ? ARMED_BUTTON : undefined,
+            title: paintTitle,
+            onClick: () => store().getState().toggleArmed(),
           },
-          brushSlider("Size", brushSize, 1, 50, 8, (v) => d.setBrushSize(v)),
-          brushSlider("Feather", brushFeather, 0, 100, 50, (v) => d.setBrushFeather(v)),
-          brushSlider("Opacity", brushOpacity, 1, 100, 100, (v) => d.setBrushOpacity(v)),
-          brushSlider("Flow", brushFlow, 1, 100, 100, (v) => d.setBrushFlow(v)),
           h(
-            Row,
-            { gap: 8, style: { marginTop: "4px" } },
-            h(Toggle, { checked: brushErase, onChange: (v: boolean) => d.setBrushErase(v), label: "Erase" }),
+            "span",
+            { className: LABEL_SWAP },
+            h("span", { "aria-hidden": armed }, "Paint mask"),
+            h("span", { "aria-hidden": !armed }, "Done"),
           ),
-        )
-      : null,
+        ),
+        h(
+          Button,
+          {
+            size: "sm",
+            disabled: !painted,
+            title: "Return the reduction to the whole image",
+            onClick: () => void clearMask(),
+          },
+          "Clear mask",
+        ),
+      ),
+      armed
+        ? h(
+            "div",
+            { className: BRUSH_BOX },
+            h(
+              Stack,
+              { gap: 6 },
+              h(
+                Stack,
+                { gap: 2 },
+                brushSlider("Size", brushSize, 1, 50, "size", (v) => d.setBrushSize(v)),
+                brushSlider("Feather", brushFeather, 0, 100, "feather", (v) => d.setBrushFeather(v)),
+                brushSlider("Opacity", brushOpacity, 1, 100, "opacity", (v) => d.setBrushOpacity(v)),
+                brushSlider("Flow", brushFlow, 1, 100, "flow", (v) => d.setBrushFlow(v)),
+              ),
+              h(
+                "div",
+                { title: "Hold Alt while painting to erase" },
+                h(Toggle, { checked: brushErase, onChange: (v: boolean) => d.setBrushErase(v), label: "Erase" }),
+              ),
+            ),
+          )
+        : null,
+    ),
   );
 }

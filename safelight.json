@@ -1,8 +1,8 @@
 {
   "id": "moire-reduction",
   "name": "Moiré Reduction",
-  "version": "1.1.1",
-  "minAppVersion": "3.2.8",
+  "version": "1.1.2",
+  "minAppVersion": "3.2.10",
   "description": "Reduce colour and luminance moiré on fabric, screens and fine patterns — Amount, Luminance, Pattern and Edges sliders, plus a brush to confine the reduction to a painted area.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",

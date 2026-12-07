@@ -13,6 +13,7 @@
 // `edge`, `amount`, `luminance`, `maskOn` and `mask` only as those params, and
 // no key shadows an engine helper (`luma`, `readPrev`, `step`).
 
+import { isDabList } from "./brush";
 import type { ProcessingStageContribution, UniformDeclaration } from "./safelight";
 import {
   CHROMA_SIGMA_SCALE,
@@ -82,7 +83,7 @@ const knobUniform = (k: Knob): UniformDeclaration => ({
   label: k.label,
 });
 
-const MASK_ON: UniformDeclaration = { key: "maskOn", glslType: "float", default: 0 };
+const MASK_ON: UniformDeclaration = { key: "maskOn", glslType: "float", default: 0, computed: true };
 
 // GLSL float literal: integers gain a ".0" so 4096 does not become an int.
 const f = (n: number): string => (Number.isInteger(n) ? `${n}.0` : String(n));
@@ -168,5 +169,9 @@ export function buildStage(): ProcessingStageContribution {
       { glsl: PASS_GLSL, helpers: PASS_HELPERS, iterations: LEVELS, uniforms: [pattern, edge] },
     ],
     glsl: INLINE_GLSL,
+    computeUniforms: ({ paramBag }) => {
+      const mask = paramBag[PARAM.mask];
+      return { maskOn: isDabList(mask) && mask.length > 0 ? 1 : 0 };
+    },
   };
 }

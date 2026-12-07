@@ -48,7 +48,7 @@ patch comes back as it went in at any Amount.
 
 ## Requirements
 
-Safelight 3.2.8 or newer (the shared brush, its brush ring and canvas pointer mapping).
+Safelight 3.2.10 or newer (the shared brush, its brush ring and canvas pointer mapping).
 Float render targets (`EXT_color_buffer_float`) are used when available;
 without them the prepass falls back to 8-bit and clips highlights above 1.0.
 

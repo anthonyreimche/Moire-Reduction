@@ -67,3 +67,24 @@ export function lineDabs(
   }
   return dabs;
 }
+
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+// The bag comes back from sidecar JSON, so a dab is checked field by field.
+function isDab(value: unknown): value is Dab {
+  if (typeof value !== "object" || value === null) return false;
+  const d = value as Partial<Record<keyof Dab, unknown>>;
+  return (
+    finite(d.x) &&
+    finite(d.y) &&
+    finite(d.radius) &&
+    finite(d.feather) &&
+    finite(d.opacity) &&
+    finite(d.flow) &&
+    typeof d.erase === "boolean"
+  );
+}
+
+export function isDabList(value: unknown): value is Dab[] {
+  return Array.isArray(value) && value.every(isDab);
+}

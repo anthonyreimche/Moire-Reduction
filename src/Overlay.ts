@@ -109,7 +109,7 @@ export function MoireOverlay() {
     if (!stroke.current) return;
     stroke.current = null;
     e.currentTarget.releasePointerCapture(e.pointerId);
-    void dev.getState().commitEdit("Moiré Mask");
+    void dev.getState().commitEdit("Moiré Mask", { detail: "Brush stroke" });
   };
 
   if (!visible) return null;

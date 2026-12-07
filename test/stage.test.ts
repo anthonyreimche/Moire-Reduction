@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { isDabList } from "../src/brush";
+import { maskPatch } from "../src/persistence";
 import {
   CHROMA_SIGMA_SCALE,
   EDGE_SIGMA_MAX,
@@ -93,6 +95,21 @@ describe("stage contract", () => {
     expect(PARAM.mask).toBe(`${STAGE_ID}.mask`);
     expect(KNOBS.map((k) => k.key)).toEqual(["amount", "luminance", "pattern", "edge"]);
     expect(KNOB_DEFAULTS).toEqual({ amount: 0, luminance: 0, pattern: 50, edge: 50 });
+  });
+
+  it("keeps the mask switch out of History: the stage works it out from the painted mask", () => {
+    expect(stage.uniforms.find((u) => u.key === "maskOn")).toMatchObject({ computed: true });
+    expect(stage.uniforms.filter((u) => u.computed).map((u) => u.key)).toEqual(["maskOn"]);
+  });
+
+  it("works the mask switch out for a photo never opened in Develop, as the panel writes it", () => {
+    const dab = { x: 0.5, y: 0.5, radius: 0.08, erase: false, feather: 0.5, opacity: 1, flow: 1 };
+    const run = (bag: Record<string, unknown>) => stage.computeUniforms?.({ paramBag: bag });
+    for (const dabs of [[dab], [], [{ x: 1 }]]) {
+      const written = maskPatch(isDabList(dabs) ? dabs : []);
+      expect(run({ [PARAM.mask]: dabs })).toEqual({ maskOn: written[PARAM.maskOn] });
+    }
+    expect(run({})).toEqual({ maskOn: 0 });
   });
 
   it("drives one prepass of LEVELS iterations from Pattern and Edge protection", () => {

@@ -37,7 +37,7 @@ export interface DevelopStoreState {
   setSharpenViz(mode: number): void;
   setDynParam(key: string, value: unknown): void;
   setDynParams(patch: Record<string, unknown>): void;
-  commitEdit(label: string): Promise<void>;
+  commitEdit(label: string, options?: CommitOptions): Promise<void>;
 }
 
 export type ModuleId = 'library' | 'develop' | (string & {});
@@ -76,12 +76,20 @@ export interface DevelopOverlayState {
 
 export type GlslType = "float" | "int" | "bool" | "vec2" | "vec3" | "vec4" | "sampler2D";
 
+/** A commit's options (Safelight 3.2.10). */
+export interface CommitOptions {
+  /** What the step did, in one line; History shows it in place of the values. */
+  detail?: string;
+}
+
 export interface UniformDeclaration {
   key: string;
   glslType: GlslType;
   default: number | number[] | boolean;
   range?: { min: number; max: number; step?: number };
   label?: string;
+  /** Worked out by the extension for each photo: never an edit in History (3.2.7). */
+  computed?: boolean;
 }
 
 export interface StagePass {
@@ -120,6 +128,8 @@ export interface ProcessingStageContribution {
   /** Uniform values at which the stage changes nothing: a photo holding all
    *  of them renders without the stage. Needs Safelight 3.2.1. */
   dormantWhen?: Readonly<Record<string, number | number[] | boolean>>;
+  /** The stage's computed uniforms for a photo rendered without being open in Develop (3.2.10). */
+  computeUniforms?(input: { paramBag: Readonly<Record<string, unknown>> }): Record<string, number | boolean> | null | undefined;
 }
 
 export interface PanelContribution {

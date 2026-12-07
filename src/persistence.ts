@@ -3,30 +3,11 @@
 // through setDynParams gives undo/redo, the sidecar, photo switches and
 // paste-settings for free; core bakes the coverage per render.
 
-import type { Dab } from "./brush";
+import { isDabList, type Dab } from "./brush";
+
+export { isDabList };
 import { api } from "./runtime";
 import { KNOB_DEFAULTS, PARAM } from "./stage";
-
-const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-
-// The bag comes back from sidecar JSON, so a dab is checked field by field.
-function isDab(value: unknown): value is Dab {
-  if (typeof value !== "object" || value === null) return false;
-  const d = value as Partial<Record<keyof Dab, unknown>>;
-  return (
-    finite(d.x) &&
-    finite(d.y) &&
-    finite(d.radius) &&
-    finite(d.feather) &&
-    finite(d.opacity) &&
-    finite(d.flow) &&
-    typeof d.erase === "boolean"
-  );
-}
-
-export function isDabList(value: unknown): value is Dab[] {
-  return Array.isArray(value) && value.every(isDab);
-}
 
 export function readMask(bag: Record<string, unknown>): Dab[] {
   const value = bag[PARAM.mask];
@@ -54,7 +35,7 @@ export function hasMask(bag: Record<string, unknown>): boolean {
 export async function clearMask(): Promise<void> {
   const d = develop();
   d.setDynParams(maskPatch([]));
-  await d.commitEdit("Clear Moiré Mask");
+  await d.commitEdit("Clear Moiré Mask", { detail: "Mask cleared" });
 }
 
 export async function resetAll(): Promise<void> {
@@ -66,5 +47,5 @@ export async function resetAll(): Promise<void> {
     [PARAM.edge]: KNOB_DEFAULTS.edge,
     ...maskPatch([]),
   });
-  await d.commitEdit("Reset Moiré Reduction");
+  await d.commitEdit("Reset Moiré Reduction", { detail: "Defaults" });
 }

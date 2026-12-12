@@ -17,12 +17,40 @@ export { BRUSH_BOX };
  *  its own and gives the content core's panel inset. */
 export const PANEL_TITLE = "Moiré Reduction";
 
+type Where = "whole" | "painted";
+
+/** The Paint button's tooltip: what pressing it does, its shortcut when it has
+ *  one, and where the reduction acts now. */
+const PAINT_TITLES: Readonly<Record<"paint" | "stop", Readonly<Record<Where, { bare: string; keyed: string }>>>> = {
+  paint: {
+    whole: {
+      bare: "Paint moiré mask: the reduction covers the whole image until you paint",
+      keyed: "Paint moiré mask ({combo}): the reduction covers the whole image until you paint",
+    },
+    painted: {
+      bare: "Paint moiré mask: the reduction acts only in the painted area",
+      keyed: "Paint moiré mask ({combo}): the reduction acts only in the painted area",
+    },
+  },
+  stop: {
+    whole: {
+      bare: "Stop painting: the reduction covers the whole image until you paint",
+      keyed: "Stop painting ({combo}): the reduction covers the whole image until you paint",
+    },
+    painted: {
+      bare: "Stop painting: the reduction acts only in the painted area",
+      keyed: "Stop painting ({combo}): the reduction acts only in the painted area",
+    },
+  },
+};
+
 export function MoirePanel() {
   const a = api();
   const { Panel, Slider } = a.components;
   const { Button, Toggle, Row, Stack } = a.ui;
   const dev = a.stores.useDevelopStore;
   const react = a.react;
+  const t = a.i18n.useT();
 
   const armed = store()((s) => s.armed);
   const paramBag = dev((s) => s.paramBag);
@@ -34,11 +62,8 @@ export function MoirePanel() {
   const held = a.develop.useCanvasToolHeld();
   const painted = hasMask(paramBag);
   const combo = a.keybindings.getBinding(`${EXT_ID}.paint`);
-  const action = armed ? "Stop painting" : "Paint moiré mask";
-  const paintTitle = [
-    combo ? `${action} (${combo})` : action,
-    painted ? "the reduction acts only in the painted area" : "the reduction covers the whole image until you paint",
-  ].join(": ");
+  const titles = PAINT_TITLES[armed ? "stop" : "paint"][painted ? "painted" : "whole"];
+  const paintTitle = combo ? t(titles.keyed, { combo }) : t(titles.bare);
 
   // Another tool took the canvas (crop, masks, heal): the brush goes off.
   react.useEffect(() => {
@@ -51,7 +76,7 @@ export function MoirePanel() {
     const value = typeof raw === "number" ? snapKnob(knob, raw) : knob.default;
     return h(Slider, {
       key: knob.key,
-      label: knob.label,
+      label: t(knob.label),
       value,
       min: knob.min,
       max: knob.max,
@@ -74,7 +99,7 @@ export function MoirePanel() {
   ) =>
     h(Slider, {
       key: label,
-      label,
+      label: t(label),
       value: Math.round(value * 100),
       min,
       max,
@@ -90,7 +115,7 @@ export function MoirePanel() {
   const d = store().getState();
   return h(
     Panel,
-    { title: PANEL_TITLE },
+    { id: PANEL_TITLE, title: t(PANEL_TITLE) },
     h(
       Stack,
       { gap: 8 },
@@ -110,8 +135,8 @@ export function MoirePanel() {
           h(
             "span",
             { className: LABEL_SWAP },
-            h("span", { "aria-hidden": armed }, "Paint mask"),
-            h("span", { "aria-hidden": !armed }, "Done"),
+            h("span", { "aria-hidden": armed }, t("Paint mask")),
+            h("span", { "aria-hidden": !armed }, t("Done")),
           ),
         ),
         h(
@@ -119,10 +144,10 @@ export function MoirePanel() {
           {
             size: "sm",
             disabled: !painted,
-            title: "Return the reduction to the whole image",
+            title: t("Return the reduction to the whole image"),
             onClick: () => void clearMask(),
           },
-          "Clear mask",
+          t("Clear mask"),
         ),
       ),
       armed
@@ -142,8 +167,8 @@ export function MoirePanel() {
               ),
               h(
                 "div",
-                { title: "Hold Alt while painting to erase" },
-                h(Toggle, { checked: brushErase, onChange: (v: boolean) => d.setBrushErase(v), label: "Erase" }),
+                { title: t("Hold Alt while painting to erase") },
+                h(Toggle, { checked: brushErase, onChange: (v: boolean) => d.setBrushErase(v), label: t("Erase") }),
               ),
             ),
           )

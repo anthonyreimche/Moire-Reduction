@@ -48,9 +48,13 @@ patch comes back as it went in at any Amount.
 
 ## Requirements
 
-Safelight 3.2.10 or newer (the shared brush, its brush ring and canvas pointer mapping).
+Safelight 3.2.11 or newer (the shared brush, its brush ring and canvas pointer mapping, and the interface's language).
 Float render targets (`EXT_color_buffer_float`) are used when available;
 without them the prepass falls back to 8-bit and clips highlights above 1.0.
+
+## Languages
+
+From 1.2.0, on Safelight 3.2.11 or newer, the panel and the shortcut's name follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit.
 
 ## Build
 

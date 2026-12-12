@@ -67,6 +67,7 @@ const host = {
     },
   },
   keybindings: { getBinding: (id: string) => bindings[id] ?? "" },
+  i18n: { useT: () => (key: string, values?: Readonly<Record<string, string | number>>) => key.replace(/\{(\w+)\}/g, (token, name: string) => String(values?.[name] ?? token)) },
   develop: {
     useCanvasToolHeld: () => true,
     brush: { defaults: BRUSH_DEFAULTS },

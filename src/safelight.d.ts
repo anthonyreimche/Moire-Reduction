@@ -182,6 +182,8 @@ export interface SliderProps {
 /** Core's collapsible panel. Inside a dock panel of the same title (any case)
  *  it drops its header and gives the content core's panel inset. */
 export interface PanelProps {
+  /** Where whether it is open is kept; the title when left out (Safelight 3.2.11). */
+  id?: string;
   title: string;
   defaultOpen?: boolean;
   children?: ReactNode;
@@ -277,6 +279,17 @@ export interface SafelightAPI {
   unregisterStylesheet(id: string): void;
   components: { Panel: ComponentType<PanelProps>; Slider: ComponentType<SliderProps> };
   ui: UiKit;
+  /** This extension's translations: locales/<code>.json, keyed by the English
+   *  text, read before activate. A key no file has shows as English, its
+   *  placeholders filled. Registered text (titles, settings) is translated by
+   *  Safelight under the same English keys. Needs Safelight 3.2.11. */
+  i18n: {
+    t(key: string, values?: Readonly<Record<string, string | number>>): string;
+    useT(): (key: string, values?: Readonly<Record<string, string | number>>) => string;
+    language(): string;
+    useLanguage(): string;
+    onChange(listener: (language: string) => void): () => void;
+  };
   /** Cursor vocabulary: `resolve` turns a token id (built-in or one a cursor
    *  theme has overridden) into a concrete CSS `cursor` value. An unknown token
    *  is returned as-is. Non-reactive: read it at render. */

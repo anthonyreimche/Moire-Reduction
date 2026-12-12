@@ -147,7 +147,7 @@ var D = {
 	glslType: "float",
 	default: 0,
 	computed: !0
-}, j = (e) => Number.isInteger(e) ? `${e}.0` : String(e), M = "float b3w(int d) { d = d < 0 ? -d : d; return d == 0 ? 0.375 : (d == 1 ? 0.25 : 0.0625); }", N = `
+}, j = (e) => Number.isInteger(e) ? `${e}.0` : String(e), ee = "float b3w(int d) { d = d < 0 ? -d : d; return d == 0 ? 0.375 : (d == 1 ? 0.25 : 0.0625); }", M = `
 {
   vec2 res = 1.0 / uTexel;
   float anchor = max(res.x, res.y) / ${j(h)};
@@ -191,7 +191,7 @@ var D = {
     }
   }
   c = (accR / wC) * (accL / wL);
-}`, P = `
+}`, N = `
 float cov = maskOn > 0.5 ? mask(srcUv) : 1.0;
 float ca = clamp(amount, 0.0, 100.0) / 100.0 * cov;
 float la = clamp(luminance, 0.0, 100.0) / 100.0 * cov;
@@ -208,7 +208,7 @@ if (ca > 0.0005 || la > 0.0005) {
 #endif
   lin = mix(lin / L0, stageResult / Ls, ca) * mix(L0, Ls, la);
 }`;
-function F() {
+function te() {
 	let [e, t, n, r] = T.map(k);
 	return {
 		id: w,
@@ -232,12 +232,12 @@ function F() {
 			kind: "coverage"
 		}],
 		passes: [{
-			glsl: N,
-			helpers: M,
+			glsl: M,
+			helpers: ee,
 			iterations: 4,
 			uniforms: [n, r]
 		}],
-		glsl: P,
+		glsl: N,
 		computeUniforms: ({ paramBag: e }) => {
 			let t = e[O.mask];
 			return { maskOn: m(t) && t.length > 0 ? 1 : 0 };
@@ -246,44 +246,44 @@ function F() {
 }
 //#endregion
 //#region src/persistence.ts
-function I(e) {
+function P(e) {
 	let t = e[O.mask];
 	return m(t) ? t : [];
 }
-function L(e) {
+function F(e) {
 	return {
 		[O.mask]: e,
 		[O.maskOn]: +(e.length > 0)
 	};
 }
-function R() {
+function I() {
 	return n().stores.useDevelopStore.getState();
 }
-function z(e) {
-	let t = R();
-	t.setDynParams(L([...I(t.paramBag), ...e]));
+function L(e) {
+	let t = I();
+	t.setDynParams(F([...P(t.paramBag), ...e]));
 }
-function B(e) {
-	return I(e).length > 0;
+function R(e) {
+	return P(e).length > 0;
 }
-async function V() {
-	let e = R();
-	e.setDynParams(L([])), await e.commitEdit("Clear Moiré Mask", { detail: "Mask cleared" });
+async function z() {
+	let e = I();
+	e.setDynParams(F([])), await e.commitEdit("Clear Moiré Mask", { detail: "Mask cleared" });
 }
-async function H() {
-	let e = R();
+async function B() {
+	let e = I();
 	e.setDynParams({
 		[O.amount]: D.amount,
 		[O.luminance]: D.luminance,
 		[O.pattern]: D.pattern,
 		[O.edge]: D.edge,
-		...L([])
+		...F([])
 	}), await e.commitEdit("Reset Moiré Reduction", { detail: "Defaults" });
 }
 //#endregion
 //#region src/wash.ts
-var U = "230, 64, 64", W = .5;
-function G(e, t) {
+var V = "230, 64, 64", H = .5;
+function U(e, t) {
 	let n = t.radiusToScreen(e.radius);
 	if (n < .3) return null;
 	let { x: r, y: i } = t.toScreen(e.x, e.y);
@@ -293,19 +293,19 @@ function G(e, t) {
 		r: n
 	};
 }
-function ee(e, t, n, r, i) {
+function W(e, t, n, r, i) {
 	e.setTransform(1, 0, 0, 1, 0, 0), e.globalCompositeOperation = "source-over", e.clearRect(0, 0, r, i);
 	for (let r of t) {
-		let t = G(r, n);
+		let t = U(r, n);
 		if (!t) continue;
 		let i = Math.max(0, Math.min(1, 1 - r.feather)), a = Math.max(0, Math.min(1, r.flow * (r.erase ? 1 : r.opacity))), o = e.createRadialGradient(t.x, t.y, 0, t.x, t.y, t.r);
 		o.addColorStop(0, `rgba(255,255,255,${a})`), o.addColorStop(i, `rgba(255,255,255,${a})`), o.addColorStop(1, "rgba(255,255,255,0)"), e.globalCompositeOperation = r.erase ? "destination-out" : "source-over", e.fillStyle = o, e.beginPath(), e.arc(t.x, t.y, t.r, 0, Math.PI * 2), e.fill();
 	}
-	e.globalCompositeOperation = "source-in", e.fillStyle = `rgba(${U}, ${W})`, e.fillRect(0, 0, r, i), e.globalCompositeOperation = "source-over";
+	e.globalCompositeOperation = "source-in", e.fillStyle = `rgba(${V}, ${H})`, e.fillRect(0, 0, r, i), e.globalCompositeOperation = "source-over";
 }
 //#endregion
 //#region src/Overlay.ts
-var te = {
+var G = {
 	size: "brushSize",
 	feather: "brushFeather",
 	opacity: "brushOpacity",
@@ -330,7 +330,7 @@ function ne() {
 		let r = Math.max(1, Math.round(n.clientWidth)), i = Math.max(1, Math.round(n.clientHeight));
 		(e.width !== r || e.height !== i) && (e.width = r, e.height = i);
 		let a = e.getContext("2d");
-		a && ee(a, I(t.getState().paramBag), {
+		a && W(a, P(t.getState().paramBag), {
 			toScreen: y,
 			radiusToScreen: b
 		}, r, i);
@@ -348,7 +348,7 @@ function ne() {
 			let t = n().develop.framePoint(e.currentTarget, e.clientX, e.clientY), r = v(t.x, t.y);
 			e.preventDefault(), e.stopPropagation(), e.currentTarget.setPointerCapture(e.pointerId);
 			let i = K(o().getState());
-			z(e.shiftKey && k.current ? d(k.current, r, i, j, e.altKey) : [c(r, i, e.altKey)]), k.current = r, D.current = { last: r }, w(t);
+			L(e.shiftKey && k.current ? d(k.current, r, i, j, e.altKey) : [c(r, i, e.altKey)]), k.current = r, D.current = { last: r }, w(t);
 		},
 		onPointerMove: (e) => {
 			if (!A || !v) return;
@@ -357,7 +357,7 @@ function ne() {
 			let r = D.current;
 			if (!r) return;
 			let i = v(t.x, t.y), a = K(o().getState());
-			u(r.last, i, a, j) && (z([c(i, a, e.altKey)]), r.last = i, k.current = i);
+			u(r.last, i, a, j) && (L([c(i, a, e.altKey)]), r.last = i, k.current = i);
 		},
 		onPointerUp: (e) => {
 			D.current && (D.current = null, e.currentTarget.releasePointerCapture(e.pointerId), t.getState().commitEdit("Moiré Mask", { detail: "Brush stroke" }));
@@ -393,7 +393,7 @@ function q(e, t) {
 		opacity: r.brushOpacity,
 		flow: r.brushFlow
 	});
-	return i ? (t && o().setState({ [te[i.key]]: i.value }), !0) : !1;
+	return i ? (t && o().setState({ [G[i.key]]: i.value }), !0) : !1;
 }
 var re = {
 	overlay: ne,
@@ -414,17 +414,38 @@ function ae(e) {
 }
 //#endregion
 //#region src/Panel.ts
-var Q = "Moiré Reduction";
-function oe() {
-	let e = n(), { Panel: t, Slider: i } = e.components, { Button: a, Toggle: s, Row: c, Stack: l } = e.ui, u = e.stores.useDevelopStore, d = e.react, f = o()((e) => e.armed), p = u((e) => e.paramBag), m = o()((e) => e.brushSize), h = o()((e) => e.brushFeather), g = o()((e) => e.brushOpacity), _ = o()((e) => e.brushFlow), v = o()((e) => e.brushErase), y = e.develop.useCanvasToolHeld(), b = B(p), x = e.keybindings.getBinding(`${C}.paint`), S = f ? "Stop painting" : "Paint moiré mask", w = [x ? `${S} (${x})` : S, b ? "the reduction acts only in the painted area" : "the reduction covers the whole image until you paint"].join(": ");
+var Q = "Moiré Reduction", oe = {
+	paint: {
+		whole: {
+			bare: "Paint moiré mask: the reduction covers the whole image until you paint",
+			keyed: "Paint moiré mask ({combo}): the reduction covers the whole image until you paint"
+		},
+		painted: {
+			bare: "Paint moiré mask: the reduction acts only in the painted area",
+			keyed: "Paint moiré mask ({combo}): the reduction acts only in the painted area"
+		}
+	},
+	stop: {
+		whole: {
+			bare: "Stop painting: the reduction covers the whole image until you paint",
+			keyed: "Stop painting ({combo}): the reduction covers the whole image until you paint"
+		},
+		painted: {
+			bare: "Stop painting: the reduction acts only in the painted area",
+			keyed: "Stop painting ({combo}): the reduction acts only in the painted area"
+		}
+	}
+};
+function se() {
+	let e = n(), { Panel: t, Slider: i } = e.components, { Button: a, Toggle: s, Row: c, Stack: l } = e.ui, u = e.stores.useDevelopStore, d = e.react, f = e.i18n.useT(), p = o()((e) => e.armed), m = u((e) => e.paramBag), h = o()((e) => e.brushSize), g = o()((e) => e.brushFeather), _ = o()((e) => e.brushOpacity), v = o()((e) => e.brushFlow), y = o()((e) => e.brushErase), b = e.develop.useCanvasToolHeld(), x = R(m), S = e.keybindings.getBinding(`${C}.paint`), w = oe[p ? "stop" : "paint"][x ? "painted" : "whole"], D = S ? f(w.keyed, { combo: S }) : f(w.bare);
 	d.useEffect(() => {
-		f && !y && o().getState().setArmed(!1);
-	}, [f, y]);
-	let D = (e) => {
-		let t = O[e.key], n = p[t], a = typeof n == "number" ? E(e, n) : e.default;
+		p && !b && o().getState().setArmed(!1);
+	}, [p, b]);
+	let k = (e) => {
+		let t = O[e.key], n = m[t], a = typeof n == "number" ? E(e, n) : e.default;
 		return r(i, {
 			key: e.key,
-			label: e.label,
+			label: f(e.label),
 			value: a,
 			min: e.min,
 			max: e.max,
@@ -434,9 +455,9 @@ function oe() {
 			onCommit: () => void u.getState().commitEdit(`Moiré ${e.label}`),
 			onModifierPreview: (t) => u.getState().setSharpenViz(t ? e.viz : 0)
 		});
-	}, k = (t, n, a, s, c, l) => r(i, {
+	}, A = (t, n, a, s, c, l) => r(i, {
 		key: t,
-		label: t,
+		label: f(t),
 		value: Math.round(n * 100),
 		min: a,
 		max: s,
@@ -446,32 +467,35 @@ function oe() {
 			l(e / 100), o().getState().setBrushPreview(!0);
 		},
 		onCommit: () => o().getState().setBrushPreview(!1)
-	}), A = o().getState();
-	return r(t, { title: Q }, r(l, { gap: 8 }, r(l, { gap: 2 }, T.map(D)), r(c, { gap: 6 }, r(a, {
+	}), j = o().getState();
+	return r(t, {
+		id: Q,
+		title: f(Q)
+	}, r(l, { gap: 8 }, r(l, { gap: 2 }, T.map(k)), r(c, { gap: 6 }, r(a, {
 		size: "sm",
-		active: f,
-		className: f ? X : void 0,
-		title: w,
+		active: p,
+		className: p ? X : void 0,
+		title: D,
 		onClick: () => o().getState().toggleArmed()
-	}, r("span", { className: Z }, r("span", { "aria-hidden": f }, "Paint mask"), r("span", { "aria-hidden": !f }, "Done"))), r(a, {
+	}, r("span", { className: Z }, r("span", { "aria-hidden": p }, f("Paint mask")), r("span", { "aria-hidden": !p }, f("Done")))), r(a, {
 		size: "sm",
-		disabled: !b,
-		title: "Return the reduction to the whole image",
-		onClick: () => void V()
-	}, "Clear mask")), f ? r("div", { className: Y }, r(l, { gap: 6 }, r(l, { gap: 2 }, k("Size", m, 1, 50, "size", (e) => A.setBrushSize(e)), k("Feather", h, 0, 100, "feather", (e) => A.setBrushFeather(e)), k("Opacity", g, 1, 100, "opacity", (e) => A.setBrushOpacity(e)), k("Flow", _, 1, 100, "flow", (e) => A.setBrushFlow(e))), r("div", { title: "Hold Alt while painting to erase" }, r(s, {
-		checked: v,
-		onChange: (e) => A.setBrushErase(e),
-		label: "Erase"
+		disabled: !x,
+		title: f("Return the reduction to the whole image"),
+		onClick: () => void z()
+	}, f("Clear mask"))), p ? r("div", { className: Y }, r(l, { gap: 6 }, r(l, { gap: 2 }, A("Size", h, 1, 50, "size", (e) => j.setBrushSize(e)), A("Feather", g, 0, 100, "feather", (e) => j.setBrushFeather(e)), A("Opacity", _, 1, 100, "opacity", (e) => j.setBrushOpacity(e)), A("Flow", v, 1, 100, "flow", (e) => j.setBrushFlow(e))), r("div", { title: f("Hold Alt while painting to erase") }, r(s, {
+		checked: y,
+		onChange: (e) => j.setBrushErase(e),
+		label: f("Erase")
 	})))) : null));
 }
 //#endregion
 //#region src/index.ts
 var $ = null;
-function se(e) {
+function ce(e) {
 	t(e), a(), e.registerStylesheet({
 		id: J,
 		css: ae(e.ui.tokens)
-	}), e.registerProcessingStage(F()), $ = o().subscribe((t, n) => {
+	}), e.registerProcessingStage(te()), $ = o().subscribe((t, n) => {
 		t.armed !== n.armed && e.develop.setCanvasTool(t.armed ? re : null);
 	}), e.registerKeybinding({
 		id: `${C}.paint`,
@@ -484,7 +508,7 @@ function se(e) {
 	}), e.registerPanel({
 		id: `${C}.panel`,
 		title: Q,
-		component: oe,
+		component: se,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -492,15 +516,15 @@ function se(e) {
 			width: 250
 		},
 		modules: ["develop"],
-		onReset: () => void H()
+		onReset: () => void B()
 	});
 }
-function ce() {
+function le() {
 	try {
 		o().getState().setArmed(!1), $?.(), $ = null, n().develop.setCanvasTool(null), n().unregisterProcessingStage(w), n().unregisterStylesheet(J);
 	} catch {}
 }
 //#endregion
-export { se as activate, ce as deactivate };
+export { ce as activate, le as deactivate };
 
 //# sourceMappingURL=index.js.map
